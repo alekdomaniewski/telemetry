@@ -2,17 +2,20 @@
 #include <fstream>
 #include <string>
 #include <sstream>
+#include <chrono> //clocks
+#include <thread>
 
 using namespace std;
 
-int main() {
-    
+long values_table[3];
+string name_table[3];
+void readMemInfo(long valueTable[],string nameTable[]) {
     ifstream file ("/proc/meminfo");
     if (!file){
         cerr<<"FILE NOT FOUND";
-        return 1;
+        return ;
     }
-    long values_table[3];
+    
         for (int i=0; i<3;i++){
            string line;
             getline(file,line);
@@ -21,11 +24,24 @@ int main() {
             long value;
             iss >> name >> value >> unit;
             value = value/1024; //KiB to MiB is /1024
-            values_table[i] = value;
+            valueTable[i] = value;
+            nameTable[i] = name;
         }
-        for (int i = 0; i<3; i++) {
-            cout<<values_table[i]<<endl;
+    }
+void printStats(long valueTable[],string nameTable[]) {
+    for (int i = 0; i<3; i++) {
+            cout<<nameTable[i]<<" "<<valueTable[i]<<" MiB"<<endl;
         }
+
+}
+int main() {
+        while(true){
+            readMemInfo(values_table,name_table);
+            printStats(values_table,name_table);
+            this_thread::sleep_for(chrono::seconds(1));
+        }
+    
+        
         
 return 0;
 }
