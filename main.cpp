@@ -32,6 +32,8 @@ void printStats(long valueTable[],string nameTable[]) {
     for (int i = 0; i<3; i++) {
             cout<<nameTable[i]<<" "<<valueTable[i]<<" MiB"<<endl;
         }
+        long memUsed = valueTable[0]-valueTable[2];
+        cout<<"MemUsed: "<<memUsed<<" MiB"<<endl;
 
 }
 int main() {
