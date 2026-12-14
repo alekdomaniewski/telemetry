@@ -12,5 +12,11 @@ g++ -Wall main.cpp -o meminfo
 - [x] Read memory info from /proc/meminfo
 - [x] Parse values into numbers
 - [x] Collect data every second
-- [ ] Save to file / database
+- [x] Save readings to a CSV file
+- [ ] Save readings to a database
 - [ ] Analyze with Python + SQL
+
+## Planned improvements
+-[ ] Stop the collection loop cleanly ( after N readings or Ctrl+C via signal handler), so files are closed properly
+- [ ] Make `readMemInfo` report whether reading succeeded, so stale values aren't printed or saved
+- [ ] Move the value arrays from global scope into `main`

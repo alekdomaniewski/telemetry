@@ -4,6 +4,8 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <ctime>
+#include <iomanip> //Input/Output manipulator
 
 using namespace std;
 
@@ -40,11 +42,34 @@ void printStats(long valueTable[], string nameTable[]) {
     cout << nameTable[i] << " " << valueTable[i] << " MiB" << endl;
   }
 }
+void saveToCsv(long valueTable[]){
+  ofstream out("memory.csv",ios::app);
+  time_t now =time(nullptr);
+  out << put_time(localtime(&now),"%Y-%m-%d %H:%M:%S");
+  for(int i = 0; i<4;i++){
+    out <<","<< valueTable[i];
+  }
+  out<<endl;
+}
+void giveCsvTitle(){
+  ifstream file("memory.csv");
+  string firstline;
+  getline(file,firstline);
+  if (firstline !="") {
+    return;
+  }
+  else {
+    ofstream out("memory.csv",ios::app);
+    out<<"timestamp,total_mib,free_mib,available_mib,used_mib"<<endl;
+  }
+}
 int main() {
+  giveCsvTitle();
   while (true) {
     readMemInfo(values_table, name_table);
     calcMemUsed(values_table, name_table);
     printStats(values_table, name_table);
+    saveToCsv(values_table);
     this_thread::sleep_for(chrono::seconds(1));
   }
 
