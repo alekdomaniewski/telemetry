@@ -11,6 +11,6 @@ g++ -Wall main.cpp -o meminfo
 ## Status
 - [x] Read memory info from /proc/meminfo
 - [x] Parse values into numbers
-- [ ] Collect data every second
+- [x] Collect data every second
 - [ ] Save to file / database
 - [ ] Analyze with Python + SQL
