@@ -7,9 +7,13 @@
 #include <ctime>
 #include <iomanip> //Input/Output manipulator
 #include <sqlite3.h>
+#include <csignal>
 
 using namespace std;
 
+// flag set by signal handler
+// volatile = always re-read, sig_atomic_t = safe to change mid-interrupt
+volatile sig_atomic_t running = 1;
 sqlite3 *db;
 long values_table[4];
 string name_table[4];
@@ -51,6 +55,7 @@ void printStats(long valueTable[], string nameTable[])
     cout << nameTable[i] << " " << valueTable[i] << " MiB" << endl;
   }
 }
+
 void saveToCsv(long valueTable[])
 {
   ofstream out("memory.csv", ios::app);
@@ -62,6 +67,7 @@ void saveToCsv(long valueTable[])
   }
   out << endl;
 }
+
 void giveCsvTitle()
 {
   ifstream file("memory.csv");
@@ -77,6 +83,7 @@ void giveCsvTitle()
     out << "timestamp,total_mib,free_mib,available_mib,used_mib" << endl;
   }
 }
+
 void openDB()
 {
   int rc = sqlite3_open("telemetry.db", &db);
@@ -86,6 +93,7 @@ void openDB()
     return;
   }
 }
+
 void saveToDb(long valueTable[])
 {
   const char *sql =
@@ -102,21 +110,29 @@ void saveToDb(long valueTable[])
   }
   buffer << ")";
   string query = buffer.str();
-  int rc = sqlite3_exec(db, query.c_str(), nullptr, nullptr, &errMsg); // sql exec
-  // cout << query <<endl;     // .c_str() gives a string as C-style text hands pointer
-  if (rc != SQLITE_OK) // to char inside query
+  // return code = sql exec; .c_str() gives a string as
+  // C-style text hands pointer to char inside query
+  int rc = sqlite3_exec(db, query.c_str(), nullptr, nullptr, &errMsg);
+  // cout << query <<endl; (debug)
+  if (rc != SQLITE_OK)
   {
     cerr << "Insert failed: " << errMsg << endl;
     sqlite3_free(errMsg);
   }
 }
+
+void handleSigint(int sig)
+{
+  running = 0;
+}
+
 int main()
 {
   giveCsvTitle();
   openDB();
-  while (true)
+  signal(SIGINT, handleSigint);
+  while (running)
   {
-
     readMemInfo(values_table, name_table);
     calcMemUsed(values_table, name_table);
     saveToDb(values_table);
@@ -125,6 +141,8 @@ int main()
 
     this_thread::sleep_for(chrono::seconds(1));
   }
-
+  sqlite3_close(db);
+  cout << endl
+       << "Process terminated successfully" << endl;
   return 0;
 }
