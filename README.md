@@ -2,23 +2,33 @@
 
 A Linux system telemetry tool written in C++.
 It reads live memory data from `/proc/meminfo` every second,
-prints it to the terminal, and saves it to a CSV file for analysis.
+prints it to the terminal, and saves it to a CSV file and a SQLite database.
+
+## Requirements
+```
+sudo apt install g++ sqlite3 libsqlite3-dev
+```
 
 ## Build & run
-```
-g++ -Wall main.cpp -o meminfo
-./meminfo
-```
-Stop with `Ctrl+C`. Readings are saved to `memory.csv`.
-
-## Database setup
-Create the SQLite database and the `memory` table (run once):
+Create the database and the `memory` table (first time only):
 ```
 sqlite3 telemetry.db < schema.sql
 ```
-Programs that use SQLite must be linked with `-lsqlite3`:
+Build and run (SQLite programs must be linked with `-lsqlite3`):
 ```
-g++ -Wall db_test.cpp -o db_test -lsqlite3
+g++ -Wall main.cpp -lsqlite3 -o meminfo
+./meminfo
+```
+Stop with `Ctrl+C`. Readings are saved to `memory.csv` and `telemetry.db`.
+
+`db_test.cpp` is a small test program that inserts one fixed row:
+```
+g++ -Wall db_test.cpp -lsqlite3 -o db_test
+```
+
+## Query the data
+```
+sqlite3 telemetry.db "SELECT * FROM memory ORDER BY timestamp DESC LIMIT 10;"
 ```
 
 ## Status
@@ -27,12 +37,12 @@ g++ -Wall db_test.cpp -o db_test -lsqlite3
 - [x] Collect data every second
 - [x] Save readings to a CSV file
 - [x] Create SQLite schema and test inserting a row from C++
-- [ ] Save readings to a database (SQLite)
+- [x] Save readings to a database (SQLite)
 - [ ] Analyze data with Python + SQL
 
 ## Planned improvements
-- [ ] Stop the collection loop cleanly (after N readings or on Ctrl+C via a signal handler), so files are closed properly
+- [ ] Stop the collection loop cleanly (after N readings or on Ctrl+C via a signal handler), so files and the database are closed properly
 - [ ] Make `readMemInfo` report whether reading succeeded, so stale values aren't printed or saved
-- [ ] Move the value arrays from global scope into `main`
+- [ ] Move the value arrays and the `db` pointer from global scope into `main`
 - [ ] Use prepared statements (`sqlite3_prepare_v2` + bind) instead of building SQL strings
 - [ ] Stop inserting if `openDB()` fails

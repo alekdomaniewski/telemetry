@@ -6,9 +6,11 @@
 #include <thread>
 #include <ctime>
 #include <iomanip> //Input/Output manipulator
+#include <sqlite3.h>
 
 using namespace std;
 
+sqlite3 *db;
 long values_table[4];
 string name_table[4];
 
@@ -75,14 +77,49 @@ void giveCsvTitle()
     out << "timestamp,total_mib,free_mib,available_mib,used_mib" << endl;
   }
 }
+void openDB()
+{
+  int rc = sqlite3_open("telemetry.db", &db);
+  if (rc != SQLITE_OK)
+  {
+    cerr << "Can't open DB: " << sqlite3_errmsg(db) << endl;
+    return;
+  }
+}
+void saveToDb(long valueTable[])
+{
+  const char *sql =
+      "INSERT INTO memory VALUES(";
+
+  char *errMsg = nullptr;
+
+  ostringstream buffer;
+  time_t now = time(nullptr);
+  buffer << sql << put_time(localtime(&now), "'%Y-%m-%d %H:%M:%S'");
+  for (int i = 0; i < 4; i++)
+  {
+    buffer << "," << valueTable[i];
+  }
+  buffer << ")";
+  string query = buffer.str();
+  int rc = sqlite3_exec(db, query.c_str(), nullptr, nullptr, &errMsg); // sql exec
+  // cout << query <<endl;     // .c_str() gives a string as C-style text hands pointer
+  if (rc != SQLITE_OK) // to char inside query
+  {
+    cerr << "Insert failed: " << errMsg << endl;
+    sqlite3_free(errMsg);
+  }
+}
 int main()
 {
   giveCsvTitle();
+  openDB();
   while (true)
   {
 
     readMemInfo(values_table, name_table);
     calcMemUsed(values_table, name_table);
+    saveToDb(values_table);
     printStats(values_table, name_table);
     saveToCsv(values_table);
 
