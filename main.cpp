@@ -18,15 +18,14 @@ sqlite3 *db;
 long values_table[4];
 string name_table[4];
 
-void readMemInfo(long valueTable[], string nameTable[])
+bool readMemInfo(long valueTable[], string nameTable[])
 {
   ifstream file("/proc/meminfo");
   if (!file)
   {
     cerr << "FILE NOT FOUND" << endl;
-    return;
+    return false;
   }
-
   for (int i = 0; i < 3; i++)
   {
     string line;
@@ -39,6 +38,7 @@ void readMemInfo(long valueTable[], string nameTable[])
     valueTable[i] = value;
     nameTable[i] = name;
   }
+  return true;
 }
 
 void calcMemUsed(long valueTable[], string nameTable[])
@@ -84,14 +84,15 @@ void giveCsvTitle()
   }
 }
 
-void openDB()
+bool openDB()
 {
   int rc = sqlite3_open("telemetry.db", &db);
   if (rc != SQLITE_OK)
   {
     cerr << "Can't open DB: " << sqlite3_errmsg(db) << endl;
-    return;
+    return false;
   }
+  return true;
 }
 
 void saveToDb(long valueTable[])
@@ -129,11 +130,20 @@ void handleSigint(int sig)
 int main()
 {
   giveCsvTitle();
-  openDB();
+  if (!openDB())
+  {
+    sqlite3_close(db);
+    return 1;
+  }
   signal(SIGINT, handleSigint);
+  bool readFailed = false;
   while (running)
   {
-    readMemInfo(values_table, name_table);
+    if (!readMemInfo(values_table, name_table))
+    {
+      readFailed = true;
+      break;
+    }
     calcMemUsed(values_table, name_table);
     saveToDb(values_table);
     printStats(values_table, name_table);
@@ -142,7 +152,15 @@ int main()
     this_thread::sleep_for(chrono::seconds(1));
   }
   sqlite3_close(db);
-  cout << endl
-       << "Process terminated successfully" << endl;
-  return 0;
+  if (!readFailed)
+  {
+    cout << endl
+         << "Process terminated successfully" << endl;
+    return 0;
+  }
+  else
+  {
+    cerr << "COULD NOT READ DATA" << endl;
+    return 1;
+  }
 }

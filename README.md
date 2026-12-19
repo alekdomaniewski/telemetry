@@ -42,7 +42,7 @@ sqlite3 telemetry.db "SELECT * FROM memory ORDER BY timestamp DESC LIMIT 10;"
 
 ## Planned improvements
 - [x] Stop the collection loop cleanly (after Ctrl+C via a signal handler), so files and the database are closed properly
-- [ ] Make `readMemInfo` report whether reading succeeded, so stale values aren't printed or saved
+- [x] Make `readMemInfo` report whether reading succeeded, so stale values aren't printed or saved
 - [ ] Move the value arrays and the `db` pointer from global scope into `main`
 - [ ] Use prepared statements (`sqlite3_prepare_v2` + bind) instead of building SQL strings
-- [ ] Stop inserting if `openDB()` fails
+- [x] Stop inserting if `openDB()` fails
